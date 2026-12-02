@@ -45,7 +45,8 @@ def load_model(name, plan, tp_start, tp_exit, dtype):
     if plan == "tp":
         tok.add_tokens(["<PST>"])
         pst_id = tok.convert_tokens_to_ids("<PST>")
-        model.resize_token_embeddings(len(tok))
+        if len(tok) > model.get_input_embeddings().weight.shape[0]:
+            model.resize_token_embeddings(len(tok))
         emb = model.get_input_embeddings()
         with torch.no_grad():
             emb.weight[pst_id] = torch.randn(emb.weight.shape[1], device=emb.weight.device)
@@ -76,7 +77,7 @@ def encode_sentences(model, tok, sentences, plan, prompt_method, output_layer,
         texts = [template.replace("*sent 0*", clean(sentences[j])).strip() for j in idx]
         enc = tok.batch_encode_plus(texts, return_tensors="pt", padding=True,
                                     max_length=max_length, truncation=True).to(device)
-        hs = model(output_hidden_states=True, return_dict=True, **enc).hidden_states
+        hs = model.model(output_hidden_states=True, return_dict=True, use_cache=False, **enc).hidden_states
         emb = hs[output_layer][:, -1, :].float().cpu()
         for j, e in zip(idx, emb):
             out[j] = e

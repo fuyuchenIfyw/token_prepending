@@ -220,7 +220,8 @@ def main():
         tokenizer.add_tokens([placeholder_token])
         placeholder_token_id = tokenizer.convert_tokens_to_ids(placeholder_token)
         
-        model.resize_token_embeddings(len(tokenizer))
+        if len(tokenizer) > model.get_input_embeddings().weight.shape[0]:
+            model.resize_token_embeddings(len(tokenizer))
 
         embedding_layer = model.get_input_embeddings()
         embedding_layer.weight.requires_grad_(False)
@@ -335,9 +336,9 @@ def main():
         # Move to the correct device
         for k in batch:
             batch[k] = batch[k].to(device) if batch[k] is not None else None
-        # Get raw embeddings
+        # Get raw embeddings (call model.model directly to skip unused lm_head & avoid CPU-offload shape errors)
         with torch.no_grad():
-            raw_outputs = model(output_hidden_states=True, return_dict=True, **batch)
+            raw_outputs = model.model(output_hidden_states=True, return_dict=True, use_cache=False, **batch)
             hidden_states = raw_outputs.hidden_states
             outputs = hidden_states[args.output_layer][:, -1, :]
             outputs = outputs.view(-1, len(task_prompts), outputs.size()[1]).mean(dim=1) # Average the embeddings from different tasks 
