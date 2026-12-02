@@ -12,7 +12,7 @@ import sys
 import torch
 from scipy.stats import spearmanr
 from tqdm import tqdm
-from transformers import AutoTokenizer
+from transformers import AutoTokenizer, set_seed
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from senllm import LlamaForCausalLM, Qwen2ForCausalLM, Gemma2ForCausalLM  # noqa: E402
@@ -78,16 +78,17 @@ def _encode_chunk(model, tok, texts, max_length, output_layer, device):
         hs = model.model(output_hidden_states=True, return_dict=True, use_cache=False, **enc).hidden_states
         return hs[output_layer][:, -1, :].float().cpu()
     except torch.cuda.OutOfMemoryError:
-        torch.cuda.empty_cache()
-        if len(texts) > 1:
-            mid = len(texts) // 2
-            return torch.cat([
-                _encode_chunk(model, tok, texts[:mid], max_length, output_layer, device),
-                _encode_chunk(model, tok, texts[mid:], max_length, output_layer, device),
-            ], dim=0)
-        if max_length > 128:
-            return _encode_chunk(model, tok, texts, max_length // 2, output_layer, device)
-        raise
+        if len(texts) <= 1:
+            raise
+        # Release tensors from the failed attempt before retrying outside the handler.
+        enc = hs = None
+
+    torch.cuda.empty_cache()
+    mid = len(texts) // 2
+    return torch.cat([
+        _encode_chunk(model, tok, texts[:mid], max_length, output_layer, device),
+        _encode_chunk(model, tok, texts[mid:], max_length, output_layer, device),
+    ], dim=0)
 
 
 @torch.no_grad()
@@ -116,6 +117,8 @@ def main():
     ap.add_argument("--tp_exiting_index", type=int, default=7)
     ap.add_argument("--torch_dtype", choices=list(DTYPES), default="float16")
     ap.add_argument("--batch_size", type=int, default=16)
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--max_length", type=int, default=512)
     ap.add_argument("--dataset", required=True, help="HF dataset id or path to .csv")
     ap.add_argument("--subset", default=None)
     ap.add_argument("--split", default="test")
@@ -125,6 +128,8 @@ def main():
     ap.add_argument("--max_samples", type=int, default=0, help="0 = all")
     ap.add_argument("--results_file", default="results/external_results.csv")
     args = ap.parse_args()
+    if args.max_length < 1:
+        ap.error("--max_length must be positive")
 
     if args.dataset.endswith(".csv"):
         from datasets import load_dataset
@@ -137,10 +142,11 @@ def main():
         ds = ds.select(range(min(args.max_samples, len(ds))))
     s1, s2, gold = ds[args.sent1_col], ds[args.sent2_col], [float(x) for x in ds[args.score_col]]
 
+    set_seed(args.seed)
     model, tok = load_model(args.model_name_or_path, args.plan, args.tp_starting_index,
                             args.tp_exiting_index, args.torch_dtype)
     kw = dict(plan=args.plan, prompt_method=args.prompt_method,
-              output_layer=args.output_layer, batch_size=args.batch_size)
+              output_layer=args.output_layer, batch_size=args.batch_size, max_length=args.max_length)
     e1 = encode_sentences(model, tok, s1, **kw)
     e2 = encode_sentences(model, tok, s2, **kw)
     pred = torch.nn.functional.cosine_similarity(e1, e2).tolist()
@@ -148,15 +154,22 @@ def main():
     print(f"Spearman x100 = {rho:.2f}")
 
     os.makedirs(os.path.dirname(args.results_file) or ".", exist_ok=True)
-    new = not os.path.exists(args.results_file)
-    with open(args.results_file, "a", newline="") as f:
+    header = ["model", "dataset", "subset", "split", "plan", "prompt", "output_layer",
+              "tp_start", "tp_exit", "dtype", "n", "spearman_x100", "seed", "max_length"]
+    with open(args.results_file, "a+", newline="") as f:
+        f.seek(0)
+        existing_header = next(csv.reader(f), None)
+        if existing_header is not None and existing_header != header:
+            ap.error(f"{args.results_file} has an incompatible CSV header. "
+                     "Use --results_file with a new path.")
+        f.seek(0, os.SEEK_END)
         w = csv.writer(f)
-        if new:
-            w.writerow(["model", "dataset", "subset", "split", "plan", "prompt", "output_layer",
-                        "tp_start", "tp_exit", "dtype", "n", "spearman_x100"])
+        if existing_header is None:
+            w.writerow(header)
         w.writerow([args.model_name_or_path, args.dataset, args.subset, args.split, args.plan,
                     args.prompt_method, args.output_layer, args.tp_starting_index,
-                    args.tp_exiting_index, args.torch_dtype, len(gold), f"{rho:.2f}"])
+                    args.tp_exiting_index, args.torch_dtype, len(gold), f"{rho:.2f}",
+                    args.seed, args.max_length])
 
 
 if __name__ == "__main__":
