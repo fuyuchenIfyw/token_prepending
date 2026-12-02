@@ -66,6 +66,24 @@ def clean(s):
 
 
 @torch.no_grad()
+def _encode_chunk(model, tok, texts, max_length, output_layer, device):
+    try:
+        enc = tok.batch_encode_plus(texts, return_tensors="pt", padding=True,
+                                    max_length=max_length, truncation=True).to(device)
+        hs = model.model(output_hidden_states=True, return_dict=True, use_cache=False, **enc).hidden_states
+        return hs[output_layer][:, -1, :].float().cpu()
+    except torch.cuda.OutOfMemoryError:
+        if len(texts) <= 1:
+            raise
+        torch.cuda.empty_cache()
+        mid = len(texts) // 2
+        return torch.cat([
+            _encode_chunk(model, tok, texts[:mid], max_length, output_layer, device),
+            _encode_chunk(model, tok, texts[mid:], max_length, output_layer, device),
+        ], dim=0)
+
+
+@torch.no_grad()
 def encode_sentences(model, tok, sentences, plan, prompt_method, output_layer,
                      batch_size=16, max_length=512, show_progress=True):
     template = PROMPTS[prompt_method].replace("{pst}", "<PST> " if plan == "tp" else "")
@@ -75,10 +93,7 @@ def encode_sentences(model, tok, sentences, plan, prompt_method, output_layer,
     for i in tqdm(range(0, len(order), batch_size), disable=not show_progress, desc="encode"):
         idx = order[i:i + batch_size]
         texts = [template.replace("*sent 0*", clean(sentences[j])).strip() for j in idx]
-        enc = tok.batch_encode_plus(texts, return_tensors="pt", padding=True,
-                                    max_length=max_length, truncation=True).to(device)
-        hs = model.model(output_hidden_states=True, return_dict=True, use_cache=False, **enc).hidden_states
-        emb = hs[output_layer][:, -1, :].float().cpu()
+        emb = _encode_chunk(model, tok, texts, max_length, output_layer, device)
         for j, e in zip(idx, emb):
             out[j] = e
     return torch.stack(out)
