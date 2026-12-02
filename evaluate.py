@@ -342,8 +342,8 @@ def main():
             outputs = hidden_states[args.output_layer][:, -1, :]
             outputs = outputs.view(-1, len(task_prompts), outputs.size()[1]).mean(dim=1) # Average the embeddings from different tasks 
 
-            if outputs.dtype == torch.bfloat16:
-                # bfloat16 not support for .numpy()
+            if outputs.dtype != torch.float32:
+                # Avoid float16 overflow / bfloat16 numpy error in SentEval cosine
                 outputs = outputs.float()
 
 
