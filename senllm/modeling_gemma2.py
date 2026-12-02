@@ -111,8 +111,7 @@ class Gemma2Model(Gemma2PreTrainedModel):
             use_cache = False
         
         if self.plan == "tp":
-            pst_token_indices = find_token_indices(input_ids, token=256000)
-            first_token_indices = find_token_indices(input_ids, token=2)
+            pst_token_indices = find_token_indices(input_ids, token=self.pst_token_id)
 
         if inputs_embeds is None:
             inputs_embeds = self.embed_tokens(input_ids)
