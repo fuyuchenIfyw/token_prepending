@@ -143,3 +143,9 @@ Thumbs.db
 # *.safetensors
 # *.h5
 # *.ckpt 
+# SentEval data (download via download_dataset.sh)
+SentEval/data/downstream/*/
+SentEval/data/downstream/*.tar
+
+# Local results
+results/

@@ -27,6 +27,7 @@ if torch.cuda.is_available():
     torch.cuda.manual_seed(3407)
     torch.cuda.manual_seed_all(3407)
 
+DTYPE_MAP = {'float16': torch.float16, 'bfloat16': torch.bfloat16, 'float32': torch.float32}
 COEFF = float(os.environ.get("COEFF", 1.0))
 
 # Set up logger
@@ -132,6 +133,9 @@ def main():
                         default=99)
     parser.add_argument("--batch_size", type=int, 
                         default=16)
+    parser.add_argument("--torch_dtype", type=str, default="float16",
+                        choices=["float16", "bfloat16", "float32"])
+    parser.add_argument("--results_file", type=str, default="./sts-enhance-results")
 
     args = parser.parse_args()
     
@@ -147,6 +151,7 @@ def main():
         args.tp_starting_index = config.get('tp_starting_index', args.tp_starting_index)
         args.tp_exiting_index = config.get('tp_exiting_index', args.tp_exiting_index)
         args.batch_size = config.get('batch_size', args.batch_size)
+        args.torch_dtype = config.get('torch_dtype', args.torch_dtype)
         args.mode = config.get('mode', args.mode)
         args.task_set = config.get('task_set', args.task_set)
         args.prompt_method = config.get('prompt_method', args.prompt_method)
@@ -181,7 +186,7 @@ def main():
     else:
         if 'llama' in args.model_name_or_path.lower():
             model = LlamaForCausalLM.from_pretrained(args.model_name_or_path,
-                                                        device_map='auto',
+                                                        device_map='auto', torch_dtype=DTYPE_MAP[args.torch_dtype],
                                                         output_hidden_states=True,
                                                         trust_remote_code=True)
             model.model.plan = args.use_which_plan
@@ -189,7 +194,7 @@ def main():
             model.model.tp_exiting_index = args.tp_exiting_index
         elif 'qwen2' in args.model_name_or_path.lower():
             model = Qwen2ForCausalLM.from_pretrained(args.model_name_or_path,
-                                                        device_map='auto',
+                                                        device_map='auto', torch_dtype=DTYPE_MAP[args.torch_dtype],
                                                         output_hidden_states=True,
                                                         trust_remote_code=True)
             model.model.plan = args.use_which_plan
@@ -197,7 +202,7 @@ def main():
             model.model.tp_exiting_index = args.tp_exiting_index
         elif 'gemma' in args.model_name_or_path.lower():
             model = Gemma2ForCausalLM.from_pretrained(args.model_name_or_path,
-                                                        device_map='auto',
+                                                        device_map='auto', torch_dtype=DTYPE_MAP[args.torch_dtype],
                                                         output_hidden_states=True,
                                                         trust_remote_code=True)
             model.model.plan = args.use_which_plan
@@ -215,7 +220,8 @@ def main():
         tokenizer.add_tokens([placeholder_token])
         placeholder_token_id = tokenizer.convert_tokens_to_ids(placeholder_token)
         
-        model.resize_token_embeddings(len(tokenizer))
+        if len(tokenizer) > model.get_input_embeddings().weight.shape[0]:
+            model.resize_token_embeddings(len(tokenizer))
 
         embedding_layer = model.get_input_embeddings()
         embedding_layer.weight.requires_grad_(False)
@@ -226,6 +232,7 @@ def main():
         with torch.no_grad():
             embedding_layer.weight[placeholder_token_id] = torch.randn(num_dim, device=device)
         embedding_layer.weight.requires_grad_(True)
+        model.model.pst_token_id = placeholder_token_id
 
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 
@@ -329,15 +336,15 @@ def main():
         # Move to the correct device
         for k in batch:
             batch[k] = batch[k].to(device) if batch[k] is not None else None
-        # Get raw embeddings
+        # Get raw embeddings (call model.model directly to skip unused lm_head & avoid CPU-offload shape errors)
         with torch.no_grad():
-            raw_outputs = model(output_hidden_states=True, return_dict=True, **batch)
+            raw_outputs = model.model(output_hidden_states=True, return_dict=True, use_cache=False, **batch)
             hidden_states = raw_outputs.hidden_states
             outputs = hidden_states[args.output_layer][:, -1, :]
             outputs = outputs.view(-1, len(task_prompts), outputs.size()[1]).mean(dim=1) # Average the embeddings from different tasks 
 
-            if outputs.dtype == torch.bfloat16:
-                # bfloat16 not support for .numpy()
+            if outputs.dtype != torch.float32:
+                # Avoid float16 overflow / bfloat16 numpy error in SentEval cosine
                 outputs = outputs.float()
 
 
@@ -397,7 +404,8 @@ def main():
         #
         # write results and template to file
         if args.task_set != 'transfer':
-            with open('./sts-enhance-results', 'a') as f:
+            os.makedirs(os.path.dirname(args.results_file) or '.', exist_ok=True)
+            with open(args.results_file, 'a') as f:
                 model_name = args.model_name_or_path.split('/')[-1]
                 f.write(model_name + ' ' + str(COEFF) + ' ' + str(args.tp_starting_index) + ' ' + ' '.join([str(s) for s in scores]) + '\n')
 
