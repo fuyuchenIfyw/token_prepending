@@ -34,8 +34,13 @@ def load_model(name, plan, tp_start, tp_exit, dtype):
         cls = Gemma2ForCausalLM
     else:
         raise ValueError(f"Unsupported model {name}")
-    model = cls.from_pretrained(name, device_map="auto", torch_dtype=DTYPES[dtype],
-                                output_hidden_states=True, trust_remote_code=True)
+    kw = dict(device_map="auto", torch_dtype=DTYPES[dtype],
+              output_hidden_states=True, trust_remote_code=True)
+    if torch.cuda.is_available() and torch.cuda.device_count() == 1:
+        vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
+        if vram_gb < 18:
+            kw["max_memory"] = {0: f"{int(vram_gb - 2.5)}GiB", "cpu": "24GiB"}
+    model = cls.from_pretrained(name, **kw)
     model.model.plan = plan
     model.model.tp_starting_index = tp_start
     model.model.tp_exiting_index = tp_exit
@@ -73,14 +78,16 @@ def _encode_chunk(model, tok, texts, max_length, output_layer, device):
         hs = model.model(output_hidden_states=True, return_dict=True, use_cache=False, **enc).hidden_states
         return hs[output_layer][:, -1, :].float().cpu()
     except torch.cuda.OutOfMemoryError:
-        if len(texts) <= 1:
-            raise
         torch.cuda.empty_cache()
-        mid = len(texts) // 2
-        return torch.cat([
-            _encode_chunk(model, tok, texts[:mid], max_length, output_layer, device),
-            _encode_chunk(model, tok, texts[mid:], max_length, output_layer, device),
-        ], dim=0)
+        if len(texts) > 1:
+            mid = len(texts) // 2
+            return torch.cat([
+                _encode_chunk(model, tok, texts[:mid], max_length, output_layer, device),
+                _encode_chunk(model, tok, texts[mid:], max_length, output_layer, device),
+            ], dim=0)
+        if max_length > 128:
+            return _encode_chunk(model, tok, texts, max_length // 2, output_layer, device)
+        raise
 
 
 @torch.no_grad()
