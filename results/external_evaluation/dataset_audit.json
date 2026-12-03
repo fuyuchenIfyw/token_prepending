@@ -1,0 +1,307 @@
+{
+  "benchmark_archive": "princeton-nlp/datasets-for-simcse",
+  "benchmark_revision": "e145e8bb659b2aa2669f32ef79cb4cdef6c58fef",
+  "pair_normalization": "Unicode NFKC, casefold, whitespace, unordered pairs",
+  "benchmark_pairs": {
+    "STS12": 2899,
+    "STS13": 1499,
+    "STS14": 3673,
+    "STS15": 2997,
+    "STS16": 1186,
+    "STS-B/test": 1377,
+    "SICK-R/test": 4908,
+    "STS-B/train": 5689,
+    "STS-B/dev": 1497,
+    "SICK-R/train": 4454,
+    "SICK-R/dev": 500
+  },
+  "datasets": [
+    {
+      "name": "STS22-en",
+      "repo": "mteb/sts22-crosslingual-sts",
+      "subset": "en",
+      "split": "test",
+      "revision": "91d97a5b9d761e285ac3e1b4f239797bbd21c4b8",
+      "file": "test/en.jsonl.gz",
+      "schema": {
+        "id": [
+          "str"
+        ],
+        "score": [
+          "float"
+        ],
+        "sentence1": [
+          "str"
+        ],
+        "sentence2": [
+          "str"
+        ]
+      },
+      "missing": {
+        "id": 0,
+        "score": 0,
+        "sentence1": 0,
+        "sentence2": 0
+      },
+      "label": "score",
+      "label_bounds": [
+        1,
+        4
+      ],
+      "rows": 197,
+      "scores": {
+        "min": 1.0,
+        "p25": 1.5,
+        "median": 3.0,
+        "p75": 4.0,
+        "max": 4.0,
+        "mean": 2.6615905245350255,
+        "stdev": 1.224849476742639
+      },
+      "distinct_scores": 10,
+      "sentence_lengths": {
+        "sentence1_chars": {
+          "min": 93,
+          "p25": 1467.0,
+          "median": 2311.0,
+          "p75": 3746.0,
+          "max": 27173,
+          "mean": 3152.5888324873094,
+          "stdev": 3124.2961324636085
+        },
+        "sentence1_words": {
+          "min": 18,
+          "p25": 248.0,
+          "median": 377.0,
+          "p75": 619.0,
+          "max": 4412,
+          "mean": 517.8832487309645,
+          "stdev": 504.48245739660547
+        },
+        "sentence2_chars": {
+          "min": 69,
+          "p25": 1042.0,
+          "median": 1915.0,
+          "p75": 3049.0,
+          "max": 28987,
+          "mean": 2468.4060913705584,
+          "stdev": 2667.15789295511
+        },
+        "sentence2_words": {
+          "min": 13,
+          "p25": 167.0,
+          "median": 313.0,
+          "p75": 501.0,
+          "max": 4373,
+          "mean": 404.3502538071066,
+          "stdev": 417.1144460200531
+        }
+      },
+      "duplicate_rows": 0,
+      "duplicate_pair_groups": 0,
+      "overlap_rows": 0,
+      "overlap_test_rows": 0,
+      "overlap_by_task": {
+        "STS12": 0,
+        "STS13": 0,
+        "STS14": 0,
+        "STS15": 0,
+        "STS16": 0,
+        "STS-B/test": 0,
+        "SICK-R/test": 0,
+        "STS-B/train": 0,
+        "STS-B/dev": 0,
+        "SICK-R/train": 0,
+        "SICK-R/dev": 0
+      }
+    },
+    {
+      "name": "SemRel-eng",
+      "repo": "SemRel/SemRel2024",
+      "subset": "eng",
+      "split": "test",
+      "revision": "ef5c383d1b87eb8feccde3dfb7f95e42b1b050dd",
+      "file": "eng/test-00000-of-00001.parquet",
+      "schema": {
+        "sentence1": "string",
+        "sentence2": "string",
+        "label": "double"
+      },
+      "missing": {
+        "sentence1": 0,
+        "sentence2": 0,
+        "label": 0
+      },
+      "label": "label",
+      "label_bounds": [
+        0,
+        1
+      ],
+      "rows": 2600,
+      "scores": {
+        "min": 0.12,
+        "p25": 0.35,
+        "median": 0.48,
+        "p75": 0.66,
+        "max": 0.97,
+        "mean": 0.5166153846153846,
+        "stdev": 0.16995928854673878
+      },
+      "distinct_scores": 79,
+      "sentence_lengths": {
+        "sentence1_chars": {
+          "min": 16,
+          "p25": 41.0,
+          "median": 58.0,
+          "p75": 81.0,
+          "max": 197,
+          "mean": 63.94384615384615,
+          "stdev": 29.452463665648267
+        },
+        "sentence1_words": {
+          "min": 5,
+          "p25": 8.0,
+          "median": 12.0,
+          "p75": 15.0,
+          "max": 25,
+          "mean": 12.27076923076923,
+          "stdev": 4.936495894455533
+        },
+        "sentence2_chars": {
+          "min": 16,
+          "p25": 41.0,
+          "median": 59.0,
+          "p75": 81.0,
+          "max": 171,
+          "mean": 64.15115384615385,
+          "stdev": 29.08701531967659
+        },
+        "sentence2_words": {
+          "min": 4,
+          "p25": 8.0,
+          "median": 12.0,
+          "p75": 15.0,
+          "max": 25,
+          "mean": 12.381538461538462,
+          "stdev": 4.94459743426927
+        }
+      },
+      "duplicate_rows": 0,
+      "duplicate_pair_groups": 0,
+      "overlap_rows": 30,
+      "overlap_test_rows": 30,
+      "overlap_by_task": {
+        "STS12": 0,
+        "STS13": 13,
+        "STS14": 6,
+        "STS15": 9,
+        "STS16": 2,
+        "STS-B/test": 0,
+        "SICK-R/test": 0,
+        "STS-B/train": 29,
+        "STS-B/dev": 1,
+        "SICK-R/train": 0,
+        "SICK-R/dev": 0
+      }
+    },
+    {
+      "name": "STS17-en",
+      "repo": "mteb/sts17-crosslingual-sts",
+      "subset": "en-en",
+      "split": "test",
+      "revision": "bb1de64ee6fd9ccd66e0bdbadcafe990f652d887",
+      "file": "test/en-en.jsonl.gz",
+      "schema": {
+        "lang": [
+          "str"
+        ],
+        "score": [
+          "float"
+        ],
+        "sentence1": [
+          "str"
+        ],
+        "sentence2": [
+          "str"
+        ]
+      },
+      "missing": {
+        "lang": 0,
+        "score": 0,
+        "sentence1": 0,
+        "sentence2": 0
+      },
+      "label": "score",
+      "label_bounds": [
+        0,
+        5
+      ],
+      "rows": 250,
+      "scores": {
+        "min": 0.0,
+        "p25": 1.2,
+        "median": 2.2,
+        "p75": 3.4,
+        "max": 5.0,
+        "mean": 2.2776,
+        "stdev": 1.423537228174943
+      },
+      "distinct_scores": 26,
+      "sentence_lengths": {
+        "sentence1_chars": {
+          "min": 12,
+          "p25": 30.0,
+          "median": 40.5,
+          "p75": 54.0,
+          "max": 94,
+          "mean": 43.952,
+          "stdev": 17.722688735065006
+        },
+        "sentence1_words": {
+          "min": 3,
+          "p25": 6.0,
+          "median": 8.0,
+          "p75": 10.0,
+          "max": 19,
+          "mean": 8.672,
+          "stdev": 3.318496044897447
+        },
+        "sentence2_chars": {
+          "min": 15,
+          "p25": 29.0,
+          "median": 39.0,
+          "p75": 54.0,
+          "max": 101,
+          "mean": 42.724,
+          "stdev": 17.252009274284546
+        },
+        "sentence2_words": {
+          "min": 2,
+          "p25": 6.0,
+          "median": 8.0,
+          "p75": 11.0,
+          "max": 18,
+          "mean": 8.728,
+          "stdev": 3.358275748058816
+        }
+      },
+      "duplicate_rows": 0,
+      "duplicate_pair_groups": 0,
+      "overlap_rows": 4,
+      "overlap_test_rows": 2,
+      "overlap_by_task": {
+        "STS12": 0,
+        "STS13": 0,
+        "STS14": 0,
+        "STS15": 0,
+        "STS16": 0,
+        "STS-B/test": 2,
+        "SICK-R/test": 0,
+        "STS-B/train": 0,
+        "STS-B/dev": 2,
+        "SICK-R/train": 0,
+        "SICK-R/dev": 0
+      }
+    }
+  ]
+}

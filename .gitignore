@@ -149,3 +149,10 @@ SentEval/data/downstream/*.tar
 
 # Local results
 results/
+!/results/
+/results/**
+!/results/external_evaluation/
+!/results/external_evaluation/external_full.csv
+!/results/external_evaluation/summary_full.json
+!/results/external_evaluation/dataset_audit.json
+!/results/external_evaluation/evaluation_full.log

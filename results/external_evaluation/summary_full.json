@@ -1,0 +1,56 @@
+[
+  {
+    "dataset": "STS22-en",
+    "layer": "Final-layer Embedding",
+    "output_layer": -1,
+    "n": 197,
+    "vanilla": 44.27342568633366,
+    "tp": 38.13997855206011,
+    "delta_tp_minus_vanilla": -6.133447134273553
+  },
+  {
+    "dataset": "STS22-en",
+    "layer": "Intermediate-layer Embedding",
+    "output_layer": -2,
+    "n": 197,
+    "vanilla": 46.55883914374637,
+    "tp": 40.823616006022796,
+    "delta_tp_minus_vanilla": -5.7352231377235725
+  },
+  {
+    "dataset": "SemRel-eng",
+    "layer": "Final-layer Embedding",
+    "output_layer": -1,
+    "n": 2600,
+    "vanilla": 78.66255607236151,
+    "tp": 78.76598220117468,
+    "delta_tp_minus_vanilla": 0.10342612881316882
+  },
+  {
+    "dataset": "SemRel-eng",
+    "layer": "Intermediate-layer Embedding",
+    "output_layer": -2,
+    "n": 2600,
+    "vanilla": 79.25843747515574,
+    "tp": 79.6930374852838,
+    "delta_tp_minus_vanilla": 0.43460001012805094
+  },
+  {
+    "dataset": "STS17-en",
+    "layer": "Final-layer Embedding",
+    "output_layer": -1,
+    "n": 250,
+    "vanilla": 80.50916684657419,
+    "tp": 80.99777330264423,
+    "delta_tp_minus_vanilla": 0.4886064560700447
+  },
+  {
+    "dataset": "STS17-en",
+    "layer": "Intermediate-layer Embedding",
+    "output_layer": -2,
+    "n": 250,
+    "vanilla": 82.46897422256943,
+    "tp": 83.02159864479682,
+    "delta_tp_minus_vanilla": 0.5526244222273959
+  }
+]
