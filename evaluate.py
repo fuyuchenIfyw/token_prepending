@@ -135,9 +135,14 @@ def main():
                         default=16)
     parser.add_argument("--torch_dtype", type=str, default="float16",
                         choices=["float16", "bfloat16", "float32"])
+    parser.add_argument("--seed", type=int, default=3407)
     parser.add_argument("--results_file", type=str, default="./sts-enhance-results")
 
     args = parser.parse_args()
+    torch.manual_seed(args.seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed(args.seed)
+        torch.cuda.manual_seed_all(args.seed)
     
     if args.config:
         config = load_config_from_yaml(args.config_file, args.config)
@@ -230,7 +235,10 @@ def main():
         device = embedding_layer.weight.device
         
         with torch.no_grad():
-            embedding_layer.weight[placeholder_token_id] = torch.randn(num_dim, device=device)
+            g = torch.Generator(device="cpu").manual_seed(args.seed)
+            embedding_layer.weight[placeholder_token_id] = torch.randn(
+                num_dim, generator=g, dtype=embedding_layer.weight.dtype
+            ).to(device)
         embedding_layer.weight.requires_grad_(True)
         model.model.pst_token_id = placeholder_token_id
 

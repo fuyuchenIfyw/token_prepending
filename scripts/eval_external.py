@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MODEL = "Qwen/Qwen2-7B"
 MODEL_REVISION = TOKENIZER_REVISION = "453ed1575b739b5b03ce3758b23befdb0967f40e"
 PST = "<PST>"
-PST_INIT = "torch_cpu_generator_float32_normal"
+PST_INIT = "torch_cpu_generator_embedding_dtype_normal"
 PROMPTS = {
     "prompteol": 'This sentence : {pst}"*sent 0*" means in one word:"',
     "cot": 'After thinking step by step , this sentence : {pst}"*sent 0*" means in one word:"',
@@ -54,7 +54,8 @@ def parse_args(argv=None):
     parser.add_argument("--tp_starting_index", type=int, default=1)
     parser.add_argument("--tp_exiting_index", type=int, default=6)
     parser.add_argument("--torch_dtype", choices=["float16"], default="float16")
-    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--seed", type=int, default=3407,
+                        help="Random seed for model setup and PST initialization (default: %(default)s)")
     parser.add_argument("--max_length", type=int, default=512)
     parser.add_argument("--batch_size", type=int, default=8)
     parser.add_argument("--max_samples", type=int, default=0, help="First N pairs in pinned file order; 0 = all")
@@ -199,9 +200,9 @@ def init_pst(model, pst_id, seed, tp_start, tp_exit):
     if any(next(model.model.layers[i].parameters()).device != weight.device for i in range(tp_start, tp_exit)):
         raise RuntimeError("PST and TP layers must be on the same GPU")
     generator = torch.Generator(device="cpu").manual_seed(seed)
-    row = torch.randn(weight.shape[1], generator=generator, dtype=torch.float32, device="cpu")
+    row = torch.randn(weight.shape[1], generator=generator, dtype=weight.dtype, device="cpu")
     with torch.no_grad():
-        weight[pst_id].copy_(row.to(device=weight.device, dtype=weight.dtype))
+        weight[pst_id].copy_(row.to(device=weight.device))
     model.model.pst_token_id = pst_id
     model.model.tp_starting_index = tp_start
     model.model.tp_exiting_index = tp_exit
